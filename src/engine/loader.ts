@@ -29,8 +29,14 @@ function isWasm(binary: ArrayBuffer): boolean {
  * @param wasm When given, its Blob URL goes into the fragment of the worker URL, which is where
  *   Stockfish.js looks for its WebAssembly file before trying the script's own location.
  */
+/**
+ * Obsidian's desktop app gives workers Node's globals, and Stockfish.js then starts as a command
+ * line program reading stdin instead of as a worker. Hiding them makes it take the browser path.
+ */
+const HIDE_NODE = `["process","require","module","exports","global"].forEach(function(n){try{Object.defineProperty(self,n,{value:undefined,configurable:true,writable:true})}catch(e){try{self[n]=undefined}catch(e){}}});\n`;
+
 function startWorker(source: string, wasm?: ArrayBuffer): EngineWorker {
-  const urls = [URL.createObjectURL(new Blob([source], { type: 'application/javascript' }))];
+  const urls = [URL.createObjectURL(new Blob([wasm ? HIDE_NODE + source : source], { type: 'application/javascript' }))];
   if (wasm) urls.push(URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' })));
   const release = (): void => urls.forEach((url) => URL.revokeObjectURL(url));
   let worker: Worker;

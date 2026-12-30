@@ -58,7 +58,8 @@ export default class ChessPlugin extends Plugin implements SettingsHost {
     this.registerEvent(
       app.workspace.on('quit', (tasks) => {
         sessions.forEachUi((ui) => ui.saveDraft());
-        tasks.add(() => store.flush());
+        // Obsidian shows its "Saving..." screen for any task, so only ask when there is work.
+        if (store.hasPending()) tasks.add(() => store.flush());
       }),
     );
     // Phones end apps in the background without notice.

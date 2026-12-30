@@ -61,7 +61,8 @@ export interface BlockStore {
    * Saves of the same note run one after another. Use the session key.
    */
   queueSave(key: string, request: SaveRequest): void;
-  hasPending(key: string): boolean;
+  /** Without a key: whether anything at all is still to be written. */
+  hasPending(key?: string): boolean;
   /** Writes pending saves now: those of `key`, or all. Resolves when they are finished; never rejects. */
   flush(key?: string): Promise<void>;
   /** Data stored outside the note. Synchronous null-check through hasSidecar avoids a delayed first render. */

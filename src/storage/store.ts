@@ -108,7 +108,8 @@ class NoteBlockStore implements BlockStore {
     }, this.debounceMs);
   }
 
-  hasPending(key: string): boolean {
+  hasPending(key?: string): boolean {
+    if (key === undefined) return this.queued.size > 0 || this.running.size > 0;
     return this.queued.has(key) || [...this.running].some((save) => save.key === key);
   }
 
