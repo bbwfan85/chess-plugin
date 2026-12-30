@@ -357,5 +357,6 @@ test('a long game parses quickly', () => {
     assert.equal(g.plies[g.plies.length - 1].fen, node.fen);
   }
   console.log(`        ${moves.length} plies, ms per parse: ${times.map((t) => t.toFixed(1)).join(', ')}`);
-  assert.ok(Math.min(...times) < 50, `${times}`);
+  // Typically 25-30 ms; the margin is for a machine that is busy with something else.
+  assert.ok(Math.min(...times) < 150, `${times}`);
 });

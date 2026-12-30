@@ -9,7 +9,8 @@
     "typecheck": "node scripts/typecheck.mjs",
     "test": "node scripts/test.mjs",
     "harness": "node harness/serve.mjs",
-    "deploy": "npm run build && node scripts/deploy.mjs"
+    "deploy": "npm run build && node scripts/deploy.mjs",
+    "fetch-engine": "node scripts/fetch-engine.mjs"
   },
   "keywords": [
     "obsidian",

@@ -34,6 +34,12 @@ export const ENGINE_IDLE_MS = 60_000;
 export const ENGINE_CACHE_SIZE = 200;
 export const STOCKFISH_URL = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
 export const STOCKFISH_CACHE_FILE = 'stockfish-10.0.2.js';
+/**
+ * Stockfish 19 (lite, single-threaded WebAssembly). The two files are put into the plugin folder
+ * by the deploy script; STOCKFISH_URL is only the fallback when they are missing or do not start.
+ */
+export const MODERN_ENGINE_SCRIPT = 'stockfish-19-lite-single.js';
+export const MODERN_ENGINE_WASM = 'stockfish-19-lite-single.wasm';
 
 /** Used for the start position of a game that has clock data but no usable TimeControl tag. */
 export const DEFAULT_CLOCK_SECONDS = 600;

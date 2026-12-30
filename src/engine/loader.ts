@@ -1,5 +1,5 @@
 import { requestUrl } from 'obsidian';
-import { STOCKFISH_CACHE_FILE, STOCKFISH_URL } from '../constants';
+import { MODERN_ENGINE_SCRIPT, MODERN_ENGINE_WASM, STOCKFISH_CACHE_FILE, STOCKFISH_URL } from '../constants';
 import type { EngineWorker, StockfishLoaderOptions } from './api';
 
 /**
@@ -16,13 +16,28 @@ async function fetchWithObsidian(url: string): Promise<string> {
   return (await requestUrl({ url })).text;
 }
 
-function startWorker(source: string): EngineWorker {
-  const url = URL.createObjectURL(new Blob([source], { type: 'application/javascript' }));
+/** Phones compile the 1.8 MB module in a second or two; past this the fallback is the better bet. */
+const MODERN_START_TIMEOUT_MS = 15_000;
+const WASM_MAGIC = [0x00, 0x61, 0x73, 0x6d];
+
+function isWasm(binary: ArrayBuffer): boolean {
+  const head = new Uint8Array(binary, 0, Math.min(4, binary.byteLength));
+  return binary.byteLength > 100_000 && WASM_MAGIC.every((byte, index) => head[index] === byte);
+}
+
+/**
+ * @param wasm When given, its Blob URL goes into the fragment of the worker URL, which is where
+ *   Stockfish.js looks for its WebAssembly file before trying the script's own location.
+ */
+function startWorker(source: string, wasm?: ArrayBuffer): EngineWorker {
+  const urls = [URL.createObjectURL(new Blob([source], { type: 'application/javascript' }))];
+  if (wasm) urls.push(URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' })));
+  const release = (): void => urls.forEach((url) => URL.revokeObjectURL(url));
   let worker: Worker;
   try {
-    worker = new Worker(url);
+    worker = new Worker(wasm ? `${urls[0]}#${encodeURIComponent(urls[1])}` : urls[0]);
   } catch {
-    URL.revokeObjectURL(url);
+    release();
     throw new Error('The chess engine cannot run on this device.');
   }
 
@@ -34,7 +49,7 @@ function startWorker(source: string): EngineWorker {
       worker.onmessage = null;
       worker.onerror = null;
       worker.terminate();
-      URL.revokeObjectURL(url);
+      release();
     },
   };
   worker.onmessage = (event: MessageEvent<unknown>) => {
@@ -46,9 +61,59 @@ function startWorker(source: string): EngineWorker {
   return engine;
 }
 
+/** Resolves once the engine has answered "uci"; a second "uci" from the service is harmless. */
+function answersUci(engine: EngineWorker, timeoutMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const settle = (ok: boolean): void => {
+      clearTimeout(timer);
+      engine.onmessage = null;
+      engine.onerror = null;
+      resolve(ok);
+    };
+    const timer = setTimeout(() => settle(false), timeoutMs);
+    engine.onmessage = (line) => {
+      if (line.trim() === 'uciok') settle(true);
+    };
+    engine.onerror = () => settle(false);
+    engine.postMessage('uci');
+  });
+}
+
 export function createStockfishLoader(options: StockfishLoaderOptions): () => Promise<EngineWorker> {
-  const { adapter, pluginDir, fetchText = fetchWithObsidian } = options;
+  const { adapter, pluginDir, fetchText = fetchWithObsidian, modernStartTimeoutMs = MODERN_START_TIMEOUT_MS } = options;
   const path = `${pluginDir}/${STOCKFISH_CACHE_FILE}`;
+  const modernScript = `${pluginDir}/${MODERN_ENGINE_SCRIPT}`;
+  const modernWasm = `${pluginDir}/${MODERN_ENGINE_WASM}`;
+  /** Set once the WebAssembly engine has failed to start here; it is not tried again this session. */
+  let modernFailed = false;
+
+  async function startModern(): Promise<EngineWorker | null> {
+    if (modernFailed || !adapter.readBinary || typeof WebAssembly === 'undefined') return null;
+    let source: string;
+    let wasm: ArrayBuffer;
+    try {
+      // Missing files are the normal case for an install without the engine files, so no flag.
+      if (!(await adapter.exists(modernScript)) || !(await adapter.exists(modernWasm))) return null;
+      source = await adapter.read(modernScript);
+      wasm = await adapter.readBinary(modernWasm);
+    } catch {
+      return null;
+    }
+    // A half-synced file must not be judged for the whole session.
+    if (!source.includes('uci') || !isWasm(wasm)) return null;
+
+    let engine: EngineWorker;
+    try {
+      engine = startWorker(source, wasm);
+    } catch {
+      modernFailed = true;
+      return null;
+    }
+    if (await answersUci(engine, modernStartTimeoutMs)) return engine;
+    engine.terminate();
+    modernFailed = true;
+    return null;
+  }
 
   async function readCache(): Promise<string | null> {
     try {
@@ -81,5 +146,5 @@ export function createStockfishLoader(options: StockfishLoaderOptions): () => Pr
     return source;
   }
 
-  return async () => startWorker((await readCache()) ?? (await download()));
+  return async () => (await startModern()) ?? startWorker((await readCache()) ?? (await download()));
 }

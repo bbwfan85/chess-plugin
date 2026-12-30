@@ -1,6 +1,7 @@
 // Dev harness: runs the real plugin code in a plain browser page against a fake vault and a fake
 // Obsidian render cycle. Query flags: ?mobile (Platform.isMobile), ?engine=real (real Stockfish
-// download + Worker instead of the scripted fake).
+// download + Worker instead of the scripted fake), ?engine=modern (the WebAssembly engine from
+// engine/, as the deploy script installs it; add &broken to make it fail and test the fallback).
 import { TFile, Component } from 'obsidian';
 import ChessPlugin from '../src/main';
 
@@ -32,7 +33,8 @@ w.searches = 0;
 w.workers = 0;
 w.terminated = 0;
 const RealWorker = window.Worker;
-if (params.get('engine') === 'real') {
+const realEngine = params.get('engine') === 'real' || params.get('engine') === 'modern';
+if (realEngine) {
   w.Worker = class extends RealWorker {
     constructor(u: string | URL, o?: WorkerOptions) { super(u, o); w.workers++; }
     terminate() { w.terminated++; super.terminate(); }
@@ -61,10 +63,12 @@ if (params.get('engine') === 'real') {
 
 const files: Record<string, string> = (w.files = {});
 const objs: Record<string, TFile> = {};
-const fakeEngine = params.get('engine') === 'real' ? null : 'uci_command'.padEnd(1579948, ' ');
+const fakeEngine = realEngine ? null : 'uci_command'.padEnd(1579948, ' ');
+const binaries: Record<string, ArrayBuffer> = (w.binaries = {});
 const adapter = {
-  exists: async (p: string) => (fakeEngine && p.includes('stockfish')) || p in files,
-  read: async (p: string) => (fakeEngine && p.includes('stockfish') ? fakeEngine : files[p]),
+  exists: async (p: string) => (fakeEngine && p.includes('stockfish-10')) || p in files || p in binaries,
+  readBinary: async (p: string) => binaries[p],
+  read: async (p: string) => (fakeEngine && p.includes('stockfish-10') ? fakeEngine : files[p]),
   write: async (p: string, d: string) => { files[p] = d; w.adapterWrites = (w.adapterWrites ?? []).concat(p); },
   remove: async (p: string) => { delete files[p]; },
   rename: async (a: string, b: string) => { files[b] = files[a]; delete files[a]; },
@@ -173,6 +177,11 @@ w.layout = (i = 0) => {
   return out;
 };
 w.start = async () => {
+  if (params.get('engine') === 'modern') {
+    const dir = '.obsidian/plugins/chess-analysis/';
+    files[dir + 'stockfish-19-lite-single.js'] = params.has('broken') ? 'uci: throw new Error("broken")' : await (await fetch('/engine/stockfish-19-lite-single.js')).text();
+    binaries[dir + 'stockfish-19-lite-single.wasm'] = await (await fetch('/engine/stockfish-19-lite-single.wasm')).arrayBuffer();
+  }
   w.plugin = new ChessPlugin(app as any, { id: 'chess-analysis', dir: '.obsidian/plugins/chess-analysis' } as any);
   await w.plugin.onload();
   w.plugin.loaded = true;

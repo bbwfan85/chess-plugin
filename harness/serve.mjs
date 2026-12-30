@@ -31,8 +31,15 @@ async function build() {
 await build();
 http
   .createServer(async (req, res) => {
-    const name = (req.url || '/').split('?')[0] === '/page.js' ? 'page.js' : 'index.html';
+    const url = (req.url || '/').split('?')[0];
+    const name = url === '/page.js' ? 'page.js' : 'index.html';
     try {
+      if (url.startsWith('/engine/')) {
+        const file = path.join(here, '..', 'engine', path.basename(url));
+        res.writeHead(200, { 'content-type': file.endsWith('.wasm') ? 'application/wasm' : 'application/javascript' });
+        res.end(fs.readFileSync(file));
+        return;
+      }
       if (name === 'index.html') await build();
       res.writeHead(200, { 'content-type': name.endsWith('.js') ? 'application/javascript' : 'text/html', 'cache-control': 'no-store' });
       res.end(fs.readFileSync(path.join(dist, name)));

@@ -74,6 +74,8 @@ export interface EngineFileAdapter {
   read(path: string): Promise<string>;
   write(path: string, data: string): Promise<void>;
   remove(path: string): Promise<void>;
+  /** Needed for the WebAssembly engine; without it only the fallback engine is used. */
+  readBinary?(path: string): Promise<ArrayBuffer>;
 }
 
 export interface StockfishLoaderOptions {
@@ -82,14 +84,19 @@ export interface StockfishLoaderOptions {
   readonly pluginDir: string;
   /** Rejects on network errors and non-2xx answers. Defaults to Obsidian's requestUrl. */
   readonly fetchText?: (url: string) => Promise<string>;
+  /** How long the WebAssembly engine may take to answer "uci" before the fallback is used. */
+  readonly modernStartTimeoutMs?: number;
 }
 
 export interface EngineModule {
   createEngineService(options: EngineServiceOptions): EngineService;
   /**
-   * Returns the createWorker function for the service: reads STOCKFISH_CACHE_FILE, downloading it
-   * from STOCKFISH_URL when missing or implausible, and starts it from a Blob URL. Failure to write
-   * the cache is not an error. Rejections carry a sentence suitable for the user.
+   * Returns the createWorker function for the service. It prefers the WebAssembly engine
+   * (MODERN_ENGINE_SCRIPT + MODERN_ENGINE_WASM in the plugin folder) and returns it only after it
+   * has answered "uci". If those files are missing or the engine does not start, it falls back,
+   * for the rest of the session, to STOCKFISH_CACHE_FILE, downloading that from STOCKFISH_URL when
+   * missing or implausible. Both run from Blob URLs. Failure to write the cache is not an error.
+   * Rejections carry a sentence suitable for the user.
    */
   createStockfishLoader(options: StockfishLoaderOptions): () => Promise<EngineWorker>;
 }

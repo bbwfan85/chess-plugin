@@ -18,4 +18,15 @@ for (const name of ['main.js', 'manifest.json', 'styles.css']) {
   fs.copyFileSync(path.join(root, name), path.join(target, name));
   console.log(`copied ${name}`);
 }
+// The WebAssembly engine is optional: without it the plugin downloads its older fallback engine.
+const engineDir = path.join(root, 'engine');
+const engineFiles = ['stockfish-19-lite-single.js', 'stockfish-19-lite-single.wasm'];
+if (engineFiles.every((name) => fs.existsSync(path.join(engineDir, name)))) {
+  for (const name of engineFiles) {
+    fs.copyFileSync(path.join(engineDir, name), path.join(target, name));
+    console.log(`copied ${name}`);
+  }
+} else {
+  console.log('engine/ is incomplete (run "npm run fetch-engine"); the plugin will use its fallback engine.');
+}
 console.log(`Chess Analysis ${manifest.version} is in ${target}. Reload the plugin or restart Obsidian.`);

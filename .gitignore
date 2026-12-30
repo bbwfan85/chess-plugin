@@ -25,3 +25,4 @@ stockfish-*.js
 
 harness/dist/
 .vault-path
+engine/
