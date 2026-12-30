@@ -8,7 +8,7 @@ An interactive chess analysis plugin for Obsidian that allows you to analyze gam
 Analyze complete chess games using standard PGN notation with:
 - **Interactive chess board** with move navigation
 - **Move list** showing algebraic notation for all moves
-- **Game annotations** including comments, variations, and analysis
+- **Tolerant PGN reading**: comments, variations and glyphs are skipped, clock times are shown, and custom start positions (`[FEN]` tag) are supported
 - **Board flip** to view from either player's perspective
 - **Custom board sizing** and responsive layout
 - **Move-by-move playback** with navigation controls
@@ -30,10 +30,10 @@ Display any chess position using FEN notation:
 - **Chess engine analysis** with evaluation scores and best move suggestions
 - **Draw arrows and highlights** to annotate positions
 - **Add notes** to specific moves for analysis
-- **Drag-and-drop pieces** to explore variations
+- **Drag-and-drop pieces** to explore variations with legal moves only
 - **Resizable panels** for customized layout
 - **Mobile and desktop support** with touch-friendly controls
-- **Persistent state** - your annotations and board state are saved automatically
+- **Persistent state** - annotations, notes, layout and orientation are saved automatically
 
 ## Installation
 
@@ -45,7 +45,7 @@ Display any chess position using FEN notation:
 
 ### Manual Installation
 1. Download the latest release from [GitHub releases](https://github.com/bbwfan85/chess-analysis/releases)
-2. Extract the files to your vault's `.obsidian/plugins/chess-analysis/` directory
+2. Put `main.js`, `manifest.json` and `styles.css` into your vault's `.obsidian/plugins/chess-analysis/` directory. No other files are needed
 3. Reload Obsidian and enable the plugin in Settings → Community Plugins
 
 ## Usage
@@ -56,20 +56,17 @@ Create a code block with the `chess` language identifier and paste your PGN:
 
 ````markdown
 ```chess
-[Event "World Championship"]
-[Site "New York"]
-[Date "1886.??.??"]
-[Round "1"]
-[White "Steinitz, Wilhelm"]
-[Black "Zukertort, Johannes"]
+[Event "Paris Opera"]
+[Site "Paris"]
+[Date "1858.??.??"]
+[White "Morphy, Paul"]
+[Black "Duke Karl / Count Isouard"]
 [Result "1-0"]
 
-1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7
-6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Na5 10. Bc2 c5
-11. d4 Qc7 12. Nbd2 cxd4 13. cxd4 Nc6 14. Nb3 a5
-15. Be3 a4 16. Nbd2 Bd7 17. Rc1 Qb7 18. Nf1 Rfc8
-19. Bb1 Qb6 20. Ne3 Rab8 21. Qd3 Rc7 22. Rc2 Rbc8
-23. Rec1 h6 24. Rxc6 1-0
+1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5
+6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5
+11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6
+15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0
 ```
 ````
 
@@ -93,51 +90,74 @@ You can also use just the moves without headers:
 ```
 ````
 
+If a PGN contains a move that is not legal, the board shows the game up to that move and a message naming it. An invalid FEN shows an error message instead of a board.
+
 ## Controls
 
 ### Navigation
-- **← / →** - Navigate between moves
-- **First / Last** buttons - Jump to start or end of game
-- **Click moves** in the move list to jump to that position
+- **Buttons above the board** - First, previous, next and last move
+- **Move list** - Click or tap a move to jump to it; a dot marks moves with notes or annotations
+- **Keyboard** - Click the board first, then use the keys below
 
-### Annotations
-- **Draw arrows** - Click squares in sequence to draw directional arrows
-- **Highlight squares** - Click to highlight important squares
-- **Add notes** - Use the notes panel to annotate specific positions
-- **Clear annotations** - Remove arrows and highlights for current position
+| Key | Action |
+| --- | --- |
+| Left / Right | Previous / next move |
+| Home / End | Start position / last move |
+| F | Flip the board |
+| Escape | Cancel a drag or arrow in progress |
 
-### Board Interaction
-- **Flip board** - Toggle to view from either perspective
-- **Resize panels** - Drag panel edges to adjust layout
-- **Drag pieces** - Explore variations by moving pieces manually
-- **Engine analysis** - Enable in settings for position evaluation
+### Board
+
+| Action | Mouse | Touch or pen |
+| --- | --- | --- |
+| Move a piece | Drag it, or click the piece and then the square | Drag it, or tap the piece and then the square |
+| Highlight a square | Right-click | Long-press |
+| Draw an arrow | Right-drag | Long-press, then drag |
+| Clear the annotations of a move | Click an empty square | **Clear** button above the board |
+
+Repeating a highlight or an arrow removes it. On touch screens, swipe on an empty square or beside the board to scroll the note.
+
+### Exploring variations
+Only legal moves of the side to move can be played; dragging the king onto its own rook also castles, and a promotion asks for the piece. Explored moves, and annotations drawn on them, are temporary. The reset button or any navigation returns to the game.
+
+### Notes
+Click the notes panel to write about the current move. Click elsewhere, or press Escape or Ctrl/Cmd+Enter, to finish. Basic Markdown and links are displayed.
+
+### Layout
+Drag the bars between the panels and below the block to resize them. In a narrow pane or on a phone the panels are stacked instead.
 
 ## Settings
 
 Access plugin settings through Obsidian Settings → Chess Analysis:
 
-- **Default Board Size** - Set initial board dimensions (pixels)
-- **Default Board Orientation** - Start with board normal or flipped
-- **Enable Chess Engine** - Turn on/off position analysis
-- **Engine Depth** - Analysis depth (higher = better but slower)
-- **Animation Duration** - Speed of piece movement animations
+- **Flip boards by default** - Show boards from the black side
+- **Default board size** - Width of boards that you have not resized, in pixels
+- **Move animation duration** - In milliseconds; 0 turns it off
+- **Enable engine analysis** - Show the evaluation bar and the best move
+- **Engine depth** - Higher is stronger but slower
+
+Changes apply to open boards immediately.
 
 ## Advanced Features
 
 ### Annotations and Notes
-All annotations (arrows, highlights, and notes) are saved automatically within your markdown file. This means:
+Arrows, highlights and notes are saved automatically in the code block itself, on the line after `<!--chess-data-->`. This means:
 - Your analysis persists across Obsidian sessions
 - Annotations are version-controlled with your vault
 - You can share annotated games by sharing the markdown file
+- File sync carries them between your devices; changes that arrive while a note is open are shown right away
+- If the data line gets damaged, the board says so and keeps the damaged text in the code block, below any new data, so that you can repair it
 
 ### Engine Analysis
 When enabled, the chess engine provides:
-- Position evaluation in centipawns
-- Best move suggestions with visual indicators
-- Real-time analysis as you navigate through moves
+- An evaluation bar, always from White's point of view
+- The best move as an arrow
+- Live updates as you step through the moves
+
+Stockfish.js is downloaded from cdnjs the first time it is needed (about 1.5 MB) and stored in the plugin folder. After that it works offline. All boards share one engine, and it stops when it is not in use.
 
 ### Custom Positions
-After loading a PGN or FEN, you can drag pieces to explore variations. The plugin tracks your custom moves and allows you to analyze positions not in the original game.
+After loading a PGN or FEN, you can move pieces to explore variations. The engine analyses the explored positions too.
 
 ## Tips
 
@@ -149,7 +169,7 @@ After loading a PGN or FEN, you can drag pieces to explore variations. The plugi
 
 ## Compatibility
 
-- **Minimum Obsidian Version**: 0.15.0
+- **Minimum Obsidian Version**: 1.1.0
 - **Platforms**: Desktop (Windows, macOS, Linux) and Mobile (iOS, Android)
 - **Live Preview**: Fully compatible with Obsidian's live preview mode
 
@@ -160,11 +180,18 @@ If you encounter issues or have suggestions:
 - Check existing issues for solutions
 - Include your Obsidian version and example PGN/FEN when reporting bugs
 
+## Development
+
+- `npm install`, then `npm run dev` rebuilds `main.js` on every change
+- `npm test` runs the tests, `npm run typecheck` checks the types
+- `npm run build` checks the types and creates the release `main.js`
+
 ## Credits
 
 Developed by [bbwfan85](https://github.com/bbwfan85)
 
 Built with:
+- [chess.js](https://github.com/jhlywa/chess.js) - Chess rules
 - [Stockfish](https://stockfishchess.org/) - Chess engine
 - Obsidian Plugin API
 

@@ -1,3 +1,7 @@
+/*
+ * The side-by-side layout is the default. Containers narrower than the threshold in constants.ts get
+ * the class chess-narrow; its rules are at the end of the layout section.
+ */
 .chess-plugin-container {
   padding: 1rem;
   background: var(--background-primary);
@@ -9,44 +13,36 @@
   overflow: hidden;
 }
 
-/* On mobile, allow the container to expand to fit content */
-@media (max-width: 1023px) {
-  .chess-plugin-container {
-    overflow: visible;
-    height: auto !important;
-    min-height: auto !important;
-  }
+.chess-plugin-container:focus {
+  outline: none;
+}
+
+.chess-plugin-container:focus-visible {
+  outline: 2px solid var(--background-modifier-border-focus);
+  outline-offset: -2px;
+}
+
+.chess-block-source {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .chess-layout {
   display: grid;
-  grid-template-columns: 1fr;
+  /* The 4px column plus the margin of the info section must match COLUMN_GAP_PX in BoardController.ts. */
+  grid-template-columns: var(--chess-board-width, 500px) 4px minmax(0, 1fr);
+  /* minmax(0, ...) lets the rows shrink, so that long content scrolls instead of growing the block. */
+  grid-template-rows: minmax(0, auto) minmax(0, 1fr);
   grid-template-areas:
-    "board"
-    "boardinfo"
-    "info";
-  gap: 1.5rem;
+    "board boardresizer info"
+    "boardinfo boardresizer info";
+  gap: 0;
+  align-items: stretch;
   width: 100%;
   flex: 1;
   min-height: 0;
-}
-
-@media (min-width: 1024px) {
-  .chess-layout {
-    grid-template-columns: auto 4px 1fr;
-    /* CRITICAL FIX: Use minmax(0, auto) for row 1 and minmax(0, 1fr) for row 2
-       This allows rows to shrink to 0 if needed, preventing content from forcing minimum heights */
-    grid-template-rows: minmax(0, auto) minmax(0, 1fr);
-    grid-template-areas:
-      "board boardresizer info"
-      "boardinfo boardresizer info";
-    gap: 0;
-    align-items: stretch;
-    height: 100%;
-    min-height: 0;
-    /* Ensure grid doesn't overflow its container */
-    overflow: hidden;
-  }
+  overflow: hidden;
 }
 
 .chess-board-section {
@@ -71,43 +67,23 @@
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  /* CRITICAL: These prevent the section from forcing the grid row to grow */
+  min-width: 0;
   min-height: 0;
-  max-height: 100%; /* Constrain to available grid cell height */
-  /* Allow the section to shrink if needed */
-  flex-shrink: 1;
 }
 
-.chess-board-info-section:empty,
-.chess-board-info-section[style*="display: none"] {
-  display: none !important;
-  min-height: 0;
-  padding: 0;
-  margin: 0;
+.chess-auto-height .chess-board-info-section {
+  max-height: 200px;
 }
 
 .chess-game-info {
   overflow-y: auto;
   overflow-x: hidden;
-  /* Allow shrinking within the section */
   flex: 1 1 0;
   min-height: 0;
 }
 
-@media (min-width: 1024px) {
-  .chess-board-info-section {
-    /* CRITICAL: Fill the grid cell height, don't size to content */
-    height: 100%;
-    /* Allow internal scrolling */
-    overflow-y: auto;
-    /* This is already set, but be explicit */
-    min-height: 0;
-  }
-  
-  .chess-board-info-section:empty,
-  .chess-board-info-section[style*="display: none"] {
-    display: none !important;
-  }
+.chess-auto-height .chess-game-info {
+  flex: 0 0 auto;
 }
 
 .chess-board-resizer {
@@ -116,61 +92,39 @@
 
 .chess-info-section {
   grid-area: info;
-  margin-left: 0;
+  margin-left: 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  min-width: 250px;
+  min-width: 0;
+  box-sizing: border-box;
   background: var(--background-secondary);
   padding: 0.75rem;
   border-radius: 8px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  /* CRITICAL: These properties work together to allow proper shrinking */
   overflow: hidden;
-  /* Fill the grid cell */
-  height: 100%;
-  /* CRITICAL: Allow shrinking to 0 */
   min-height: 0;
-  max-height: 100%;
-}
-
-@media (min-width: 1024px) {
-  .chess-info-section {
-    margin-left: 0.75rem;
-  }
-  
-  .chess-board-info-section {
-    margin-top: 1rem;
-  }
 }
 
 .chess-resizer {
-  display: none;
+  width: 4px;
+  background: var(--background-modifier-border);
+  cursor: ew-resize;
+  position: relative;
+  margin: 0 0.75rem;
 }
 
-@media (min-width: 1024px) {
-  .chess-resizer {
-    display: block;
-    width: 4px;
-    background: var(--background-modifier-border);
-    cursor: ew-resize;
-    position: relative;
-    margin: 0 0.75rem;
-    height: 100%;
-  }
-  
-  .chess-resizer:hover {
-    background: var(--interactive-accent);
-  }
-  
-  .chess-resizer::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: -4px;
-    right: -4px;
-  }
+.chess-resizer:hover {
+  background: var(--interactive-accent);
+}
+
+.chess-resizer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  right: -4px;
 }
 
 .chess-height-resizer {
@@ -206,11 +160,20 @@
 
 .chess-title {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 1.25rem;
   font-weight: 600;
 }
 
+/* Focused only to keep the keyboard shortcuts alive when a focused button gets disabled */
+.chess-header:focus,
+.chess-controls:focus {
+  outline: none;
+}
+
 .chess-header-controls {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -233,14 +196,20 @@
   background: var(--interactive-hover);
 }
 
+.chess-reset-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .chess-board-wrapper {
   position: relative;
-  width: 100% !important;
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: flex-start;
   aspect-ratio: 1;
-  max-width: 100%;
-  flex-shrink: 0;
-  flex-grow: 0;
   box-sizing: border-box;
+  /* Keeps the z-indexes of pieces and arrows from competing with the rest of the note. */
+  isolation: isolate;
 }
 
 .chess-board {
@@ -252,10 +221,6 @@
   width: 100%;
   height: 100%;
   background: #769656;
-}
-
-.chess-row {
-  display: contents;
 }
 
 .chess-square {
@@ -309,84 +274,101 @@
   z-index: 5;
 }
 
-.chess-square.legal-move.chess-square:has(.chess-piece)::after {
+.chess-square.legal-move.legal-capture::after {
   width: 90%;
   height: 90%;
+  box-sizing: border-box;
   background-color: transparent;
   border: 4px solid rgba(0, 0, 0, 0.15);
-  border-radius: 50%;
 }
 
-.chess-square:hover {
-  opacity: 0.95;
+.chess-square.drag-over {
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.75);
+}
+
+.chess-square.annotating {
+  box-shadow: inset 0 0 0 3px rgba(241, 190, 60, 0.9);
 }
 
 .chess-piece {
-  font-size: 64px;
-  line-height: 1;
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background-size: 80%;
+  background-position: center;
+  background-repeat: no-repeat;
   cursor: grab;
   z-index: 25;
   position: relative;
+  -webkit-user-drag: none;
 }
 
-.chess-piece:active {
+.chess-piece-lifted {
+  opacity: 0.3;
+}
+
+.chess-board-dragging,
+.chess-board-dragging .chess-piece {
   cursor: grabbing;
 }
 
-.chess-piece-dragging {
-  cursor: grabbing !important;
-  opacity: 1 !important;
-  pointer-events: none !important;
-  will-change: left, top;
-  /* Ensure the drag clone looks like a piece */
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  background-size: 80% !important;
-  background-position: center !important;
-  background-repeat: no-repeat !important;
-  /* Smooth movement */
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
+/* The drag clone is a child of the body, so this must not be scoped to the plugin container. */
+.chess-piece.chess-piece-dragging {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10000;
+  cursor: grabbing;
+  pointer-events: none;
+  will-change: transform;
 }
 
-/* Prevent text selection during drag */
+/*
+ * Swipes that start on the board scroll the note, except on pieces of the side to move, which are
+ * dragged. The chess-turn-* class is absent when the position cannot be played.
+ */
 .chess-board {
+  box-sizing: border-box;
+  touch-action: pan-y pinch-zoom;
   -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Ensure pieces don't trigger browser drag behavior */
-.chess-piece {
-  -webkit-user-drag: none;
-  -khtml-user-drag: none;
-  -moz-user-drag: none;
-  -o-user-drag: none;
-  user-drag: none;
+.chess-board.chess-turn-white .chess-piece.white,
+.chess-board.chess-turn-black .chess-piece.black {
+  touch-action: none;
 }
 
-.chess-piece.white {
-  color: #f0f0f0;
-  text-shadow: 
-    -2px -2px 0 #000,
-    2px -2px 0 #000,
-    -2px 2px 0 #000,
-    2px 2px 0 #000,
-    -2px 0 0 #000,
-    2px 0 0 #000,
-    0 -2px 0 #000,
-    0 2px 0 #000;
+/* Same inset as .chess-svg-overlay: the border of the board. */
+.chess-promotion-picker {
+  position: absolute;
+  inset: 3px;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.35);
 }
 
-.chess-piece.black {
-  color: #1a1a1a;
+.chess-promotion-picker button.chess-promotion-choice {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: #f0f0f0;
+  background-size: 80%;
+  background-position: center;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.chess-promotion-picker button.chess-promotion-choice:hover,
+.chess-promotion-picker button.chess-promotion-choice:focus-visible {
+  background-color: #f6f669;
+  outline: none;
 }
 
 .chess-file-label,
@@ -426,17 +408,8 @@
   width: calc(100% - 6px);
   height: calc(100% - 6px);
   pointer-events: none;
-  z-index: 50; /* Increased from 20 to render above pieces (z-index: 25) */
+  z-index: 50; /* above the pieces */
   overflow: visible;
-}
-
-/* Arrow styling */
-.chess-svg-overlay line {
-  /* Line styles set inline */
-}
-
-.chess-svg-overlay polygon {
-  /* Arrowhead styles set inline */
 }
 
 .chess-controls {
@@ -547,6 +520,7 @@
 }
 
 .chess-move-list {
+  box-sizing: border-box;
   background: var(--background-primary);
   padding: 0.5rem 0.75rem;
   border-radius: 6px;
@@ -566,12 +540,35 @@
   cursor: ns-resize;
   border-radius: 3px;
   margin: 0.25rem 0;
+  position: relative;
   flex-shrink: 0;
   transition: background 0.2s;
 }
 
 .chess-moves-notes-resizer:hover {
   background: var(--interactive-accent);
+}
+
+.chess-resizer,
+.chess-height-resizer,
+.chess-moves-notes-resizer {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.chess-resizer.chess-resizing,
+.chess-height-resizer.chess-resizing,
+.chess-moves-notes-resizer.chess-resizing {
+  background: var(--interactive-accent);
+}
+
+@media (pointer: coarse) {
+  .chess-moves-notes-resizer::before {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
 }
 
 .chess-game-info h4,
@@ -601,8 +598,7 @@
   margin: 0;
 }
 
-.chess-copy-fen-btn,
-.chess-notes-toggle-btn {
+.chess-copy-fen-btn {
   background: var(--interactive-normal);
   border: none;
   padding: 0.25rem 0.5rem;
@@ -613,8 +609,7 @@
   color: var(--text-normal);
 }
 
-.chess-copy-fen-btn:hover,
-.chess-notes-toggle-btn:hover {
+.chess-copy-fen-btn:hover {
   background: var(--interactive-hover);
 }
 
@@ -711,10 +706,6 @@
   margin-left: auto;
 }
 
-.chess-move-item.has-annotation {
-  /* Using flex with justify-content: space-between for right alignment */
-}
-
 .chess-move-item.active .chess-move-indicator {
   background-color: var(--text-on-accent);
 }
@@ -729,10 +720,10 @@
   /* CRITICAL: flex-basis: 0 means start from nothing and grow to fill space
      flex-shrink: 1 means it CAN shrink below its content size
      flex-grow: 1 means it takes all remaining space */
-  flex: 1 1 0 !important;
+  flex: 1 1 0;
   /* CRITICAL: min-height: 0 overrides the default min-height: auto 
      which would otherwise prevent shrinking below content size */
-  min-height: 0 !important;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid var(--background-modifier-border);
 }
@@ -749,8 +740,8 @@
 
 .chess-notes-container {
   /* CRITICAL: All three of these work together for proper shrinking */
-  flex: 1 1 0 !important;  /* Grow and shrink from 0 basis */
-  min-height: 0 !important; /* Override auto min-height */
+  flex: 1 1 0;  /* Grow and shrink from 0 basis */
+  min-height: 0; /* Override auto min-height */
   overflow: hidden; /* Prevent content from forcing size */
   position: relative; /* For absolute positioned editor */
 }
@@ -818,92 +809,8 @@
   outline: none;
 }
 
-/* Markdown preview styling */
-.chess-notes-editor h1,
-.chess-notes-editor h2,
-.chess-notes-editor h3,
-.chess-notes-editor h4,
-.chess-notes-editor h5,
-.chess-notes-editor h6 {
-  margin-top: 1em;
-  margin-bottom: 0.5em;
-  font-weight: 600;
-}
-
-.chess-notes-editor h1 {
-  font-size: 1.5em;
-}
-
-.chess-notes-editor h2 {
-  font-size: 1.3em;
-}
-
-.chess-notes-editor h3 {
-  font-size: 1.1em;
-}
-
 .chess-notes-editor p {
-  margin: 0.5em 0;
-}
-
-/* First paragraph should have no top margin to match textarea cursor position */
-.chess-notes-editor p:first-child,
-.chess-notes-editor > p:first-of-type {
-  margin-top: 0;
-}
-
-.chess-notes-editor ul,
-.chess-notes-editor ol {
-  margin: 0.5em 0;
-  padding-left: 1.5em;
-}
-
-.chess-notes-editor li {
-  margin: 0.25em 0;
-}
-
-.chess-notes-editor code {
-  background: var(--background-secondary);
-  padding: 0.1em 0.3em;
-  border-radius: 3px;
-  font-family: var(--font-monospace);
-  font-size: 0.9em;
-}
-
-.chess-notes-editor pre {
-  background: var(--background-secondary);
-  padding: 0.5em;
-  border-radius: 4px;
-  overflow-x: auto;
-}
-
-.chess-notes-editor pre code {
-  background: none;
-  padding: 0;
-}
-
-.chess-notes-editor blockquote {
-  border-left: 3px solid var(--background-modifier-border);
-  margin: 0.5em 0;
-  padding-left: 1em;
-  color: var(--text-muted);
-}
-
-.chess-notes-editor a {
-  color: var(--link-color);
-  text-decoration: none;
-}
-
-.chess-notes-editor a:hover {
-  text-decoration: underline;
-}
-
-.chess-notes-editor strong {
-  font-weight: 600;
-}
-
-.chess-notes-editor em {
-  font-style: italic;
+  margin: 0;
 }
 
 .chess-notes-empty {
@@ -1068,8 +975,15 @@
   background: var(--background-secondary);
   border-radius: 4px;
   font-size: 0.75rem;
-  word-break: break-all;
+  /* Always one line, without a scroll bar, so that the panels below stay put from move to move. */
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
   font-family: var(--font-monospace);
+}
+
+.chess-fen code::-webkit-scrollbar {
+  display: none;
 }
 
 /* King in check/checkmate highlighting - chess.com style */
@@ -1114,7 +1028,11 @@
   animation: none;
 }
 
-/* Clear annotations button (mobile) */
+/* Clear annotations button (touch); keeps its space while there is nothing to clear */
+.chess-clear-annotations-btn:disabled {
+  visibility: hidden;
+}
+
 .chess-clear-annotations-btn {
   background: var(--background-modifier-error);
   border: none;
@@ -1134,213 +1052,34 @@
   opacity: 0.8;
 }
 
-/* Status indicators */
+/* Status banner */
 .chess-status {
   padding: 0.75rem;
   border-radius: 6px;
-  text-align: center;
-  font-size: 1.1rem;
-  margin-top: 0;
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--text-normal);
+  overflow-wrap: anywhere;
 }
 
-.chess-status.check {
-  background-color: #fef3c7;
-  color: #92400e;
-  border: 2px solid #fbbf24;
+.chess-status[hidden] {
+  display: none;
 }
 
-.chess-status.checkmate {
-  background-color: #fee2e2;
-  color: #991b1b;
-  border: 2px solid #ef4444;
+/* Below everything else, because it can appear at any time and must not move the board. */
+.chess-status.chess-engine-status {
+  flex-shrink: 0;
+  margin: 0.75rem 0 0;
 }
 
-/* Piece animation transition */
-.chess-piece {
-  transition: none; /* Default no transition - animation added via JS */
+.chess-status-warning {
+  background: rgba(var(--color-yellow-rgb), 0.15);
+  border: 1px solid rgba(var(--color-yellow-rgb), 0.5);
 }
 
-/* Mobile optimizations */
-@media (max-width: 1023px) {
-  .chess-layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto auto;
-    grid-template-areas:
-      "board"
-      "info"
-      "boardinfo";
-    height: auto;
-    min-height: auto;
-    gap: 1rem;
-  }
-  
-  .chess-board-wrapper {
-    max-width: 600px;
-    margin: 0 auto;
-  }
-  
-  .chess-board-section,
-  .chess-board-info-section,
-  .chess-info-section {
-    width: 100% !important;
-    max-width: none;
-  }
-  
-  .chess-info-section {
-    max-height: none;
-    height: auto !important;
-    overflow: visible;
-    /* Reorder children on mobile: notes first, then FEN, then moves */
-    display: flex;
-    flex-direction: column;
-    /* Reset the min-height from desktop */
-    min-height: auto !important;
-  }
-  
-  /* On mobile, show notes first in info section */
-  .chess-info-section .chess-notes {
-    order: -1;
-  }
-  
-  /* MOBILE FIX: Make notes and moves sections taller for readability */
-  .chess-notes {
-    min-height: 200px !important; /* Doubled from 120px */
-    max-height: 350px; /* Increased max */
-    flex: 0 0 auto !important; /* Don't grow/shrink on mobile - fixed size */
-    overflow: hidden;
-  }
-  
-  /* On mobile, notes-container needs explicit height for absolute child */
-  .chess-notes-container {
-    min-height: 160px !important; /* Doubled from 80px */
-    flex: 1 1 auto !important;
-  }
-  
-  .chess-move-list {
-    height: auto !important;
-    min-height: 200px !important; /* Doubled from 100px */
-    max-height: 400px; /* Increased max */
-    flex: 0 0 auto !important;
-    overflow-y: auto;
-  }
-  
-  /* Ensure the moves list inside is visible */
-  .chess-moves {
-    min-height: 150px !important; /* Increased from 60px */
-    max-height: 350px; /* Increased max */
-  }
-  
-  .chess-fen {
-    flex: 0 0 auto !important;
-    min-height: auto;
-  }
-  
-  /* Game info section on mobile */
-  .chess-board-info-section {
-    min-height: 80px !important;
-    max-height: 300px;
-    height: auto !important;
-    overflow-y: auto;
-  }
-  
-  .chess-game-info {
-    min-height: 60px !important;
-  }
-  
-  /* Mobile: Clocks side by side to conserve space */
-  .chess-clocks {
-    flex-direction: row !important;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-  
-  .chess-clock {
-    flex: 1;
-    min-width: 0;
-  }
-  
-  /* Hide resizers on mobile - they don't work well with touch */
-  .chess-moves-notes-resizer,
-  .chess-resizer,
-  .chess-height-resizer {
-    display: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .chess-plugin-container {
-    padding: 0.5rem;
-  }
-
-  .chess-board-section,
-  .chess-board-info-section,
-  .chess-info-section {
-    padding: 0.75rem;
-  }
-
-  .chess-board-wrapper {
-    width: 100% !important;
-    max-width: 100%;
-  }
-
-  .chess-piece {
-    font-size: clamp(32px, 8vw, 64px);
-  }
-
-  .chess-controls {
-    padding: 0.375rem 0.5rem;
-  }
-
-  .chess-control-btn {
-    padding: 0.375rem 0.625rem;
-    font-size: 0.875rem;
-  }
-
-  .chess-move-counter {
-    font-size: 0.75rem;
-    min-width: 70px;
-    padding: 0.2rem 0.4rem;
-  }
-
-  .chess-file-label,
-  .chess-rank-label {
-    font-size: 9px;
-  }
-  
-  /* Keep clocks side by side even on small screens */
-  .chess-clocks {
-    flex-direction: row !important;
-    gap: 0.5rem;
-  }
-  
-  .chess-clock {
-    padding: 0.5rem;
-  }
-  
-  .chess-clock-name {
-    font-size: 0.75rem;
-  }
-  
-  .chess-clock-time {
-    font-size: 1rem;
-  }
-  
-  .chess-clock-elo {
-    font-size: 0.65rem;
-  }
-  
-  .chess-move-row {
-    grid-template-columns: 1.5rem 1fr 1fr;
-    gap: 0.25rem;
-  }
-  
-  .chess-move-number {
-    font-size: 0.7rem;
-  }
-  
-  .chess-move-text {
-    font-size: 0.8rem;
-  }
+.chess-status-error {
+  background: rgba(var(--color-red-rgb), 0.15);
+  border: 1px solid rgba(var(--color-red-rgb), 0.5);
 }
 
 /* Evaluation Bar Styles */
@@ -1396,17 +1135,161 @@
   opacity: 0.85;
 }
 
-/* Mobile adjustments for eval bar */
-@media (max-width: 640px) {
-  .chess-eval-bar-container {
-    width: 12px;
+.chess-eval-flipped .chess-eval-bar-fill {
+  top: 0;
+  bottom: auto;
+}
+
+.chess-eval-pending .chess-eval-bar-fill {
+  opacity: 0.7;
+}
+
+.chess-eval-error .chess-eval-bar-fill {
+  opacity: 0.3;
+}
+
+.chess-eval-error .chess-eval-text {
+  color: var(--text-error);
+}
+
+/* Narrow layout: stacked, as high as its content, no resizers */
+.chess-narrow {
+  overflow: visible;
+  padding: 0.5rem;
+}
+
+.chess-narrow .chess-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  grid-template-areas:
+    "board"
+    "info"
+    "boardinfo";
+  gap: 1rem;
+  overflow: visible;
+}
+
+.chess-narrow .chess-resizer,
+.chess-narrow .chess-height-resizer,
+.chess-narrow .chess-moves-notes-resizer {
+  display: none;
+}
+
+.chess-narrow .chess-board-section,
+.chess-narrow .chess-board-info-section,
+.chess-narrow .chess-info-section {
+  padding: 0.75rem;
+}
+
+.chess-narrow .chess-board-content {
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.chess-narrow .chess-info-section {
+  margin-left: 0;
+  overflow: visible;
+}
+
+/* The note of the current move belongs next to the board. */
+.chess-narrow .chess-notes {
+  order: -1;
+  height: 200px;
+  flex: 0 0 auto;
+}
+
+.chess-narrow .chess-move-list {
+  min-height: 200px;
+  max-height: 400px;
+}
+
+.chess-narrow .chess-moves {
+  flex: 0 1 auto;
+  min-height: 150px;
+  max-height: 350px;
+}
+
+.chess-narrow .chess-fen {
+  flex: 0 0 auto;
+}
+
+.chess-narrow .chess-board-info-section {
+  margin-top: 0;
+  max-height: 300px;
+}
+
+.chess-narrow .chess-game-info {
+  flex: 0 1 auto;
+}
+
+.chess-narrow .chess-controls {
+  padding: 0.375rem 0.5rem;
+}
+
+.chess-narrow .chess-title {
+  font-size: 1rem;
+}
+
+.chess-narrow .chess-control-btn {
+  padding: 0.375rem 0.625rem;
+  font-size: 0.875rem;
+}
+
+.chess-narrow .chess-move-counter {
+  font-size: 0.75rem;
+  min-width: 70px;
+  padding: 0.2rem 0.4rem;
+}
+
+.chess-narrow .chess-file-label,
+.chess-narrow .chess-rank-label {
+  font-size: 9px;
+}
+
+.chess-narrow .chess-clocks {
+  gap: 0.5rem;
+}
+
+.chess-narrow .chess-clock {
+  min-width: 0;
+  padding: 0.5rem;
+}
+
+.chess-narrow .chess-clock-name {
+  font-size: 0.75rem;
+}
+
+.chess-narrow .chess-clock-time {
+  font-size: 1rem;
+}
+
+.chess-narrow .chess-clock-elo {
+  font-size: 0.65rem;
+}
+
+.chess-narrow .chess-move-row {
+  grid-template-columns: 1.5rem 1fr 1fr;
+  gap: 0.25rem;
+}
+
+.chess-narrow .chess-move-number {
+  font-size: 0.7rem;
+}
+
+.chess-narrow .chess-move-text {
+  font-size: 0.8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chess-moves {
+    scroll-behavior: auto;
   }
-  
-  .chess-eval-bar {
-    width: 10px;
+
+  .chess-eval-bar-fill {
+    transition: none;
   }
-  
-  .chess-eval-text {
-    font-size: 0.5rem;
+
+  .chess-square.in-check {
+    animation: none;
   }
 }

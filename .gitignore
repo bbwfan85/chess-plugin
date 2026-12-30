@@ -10,6 +10,9 @@ main.js.map
 *.js.map
 PUBLISH_STEPS.md
 
+# Runtime files written by the plugin when the repo is used as a plugin folder
+stockfish-*.js
+
 # macOS
 .DS_Store
 
@@ -19,3 +22,6 @@ PUBLISH_STEPS.md
 
 # TypeScript
 *.tsbuildinfo
+
+harness/dist/
+.vault-path

@@ -182,7 +182,7 @@ When you want to release a new version:
      "1.0.1": "0.15.0"
    }
    ```
-3. Build the plugin: `node build-simple.mjs`
+3. Build the plugin: `npm run build`
 4. Commit changes
 5. Create new GitHub release with updated files
 6. The plugin will auto-update for users
